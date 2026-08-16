@@ -1,0 +1,48 @@
+name: PR Guard
+
+# Chặn merge PR nếu: lộ secret/key, lộ PII, build lỗi, hoặc test (gồm auth) fail.
+# Merge-blocking THẬT SỰ cần bật Branch protection rule yêu cầu 3 job dưới đây
+# làm required status checks — xem hướng dẫn trong SETUP_GITHUB.md.
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  secret-scan:
+    name: Quet lo key/secret
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pii-scan:
+    name: Quet lo thong tin ca nhan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python scripts/pii_scan.py
+
+  build-and-test:
+    name: Build va Test (bao gom test auth)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Build check (import app)
+        run: python -c "from app.main import app; print('Build OK')"
+      - name: Run tests
+        run: pytest -v

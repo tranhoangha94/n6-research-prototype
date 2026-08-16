@@ -1,0 +1,12 @@
+title = "gitleaks config - PrototypeProject"
+
+[extend]
+useDefault = true
+
+# ai-log/entries chứa prompt log của học viên (dữ liệu nghiên cứu) — không phải secret,
+# nhưng có thể chứa chuỗi trông giống token/API key nếu HV paste nguyên văn output AI.
+# Loại khỏi quét để tránh false positive; nhắc HV tự tay không paste secret thật vào log.
+[allowlist]
+paths = [
+  '''ai-log/entries/.*''',
+]
