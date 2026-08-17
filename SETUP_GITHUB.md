@@ -20,9 +20,10 @@ Mặc định, workflow `pr-guard.yml` chỉ **chạy và báo đỏ/xanh** — 
 1. Vào repo trên GitHub → **Settings → Branches**.
 2. **Add branch protection rule** cho `main`.
 3. Tick **Require status checks to pass before merging**.
-4. Tìm và chọn đúng 3 job (chỉ hiện ra sau khi workflow đã chạy ít nhất 1 lần trên 1 PR bất kỳ):
+4. Tìm và chọn đúng 4 job (chỉ hiện ra sau khi workflow đã chạy ít nhất 1 lần trên 1 PR bất kỳ):
    - `Quet lo key/secret`
    - `Quet lo thong tin ca nhan`
+   - `Kiem tra AI log`
    - `Build va Test (bao gom test auth)`
 5. (Khuyến nghị) Tick thêm **Require a pull request before merging** để không ai push thẳng lên `main` né qua bot.
 6. Save.

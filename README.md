@@ -10,9 +10,9 @@ Ba mảnh chính:
 
 | Mảnh | Vai trò |
 |---|---|
-| `app/` — TaskFlow API | Sản phẩm nền để HV thêm tính năng vào, có test baseline chạy xanh sẵn |
+| `app/` — TaskFlow API | Sản phẩm nền để HV thêm tính năng vào, có test baseline chạy xanh sẵn. Sửa code tại các comment `# TODO Bx` trong `app/routers/tasks_routes.py`. |
 | `ai-log/` | Công cụ HV tự ghi log mỗi lượt cộng tác AI — dữ liệu Pha A |
-| `.github/workflows/pr-guard.yml` + `scripts/` | Bot review chặn merge PR lộ key/PII/lỗi build/lỗi auth |
+| `.github/workflows/pr-guard.yml` + `scripts/` | Bot review chặn merge PR lộ key/PII/thiếu log/lỗi build/lỗi auth |
 
 ## Chạy thử local
 
@@ -20,7 +20,6 @@ Ba mảnh chính:
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
@@ -32,11 +31,11 @@ pytest -v
 
 ## Quy trình làm việc đề xuất cho học viên
 
-1. Đọc [TASKS.md](TASKS.md), chọn 1 nhiệm vụ (T1–T5).
+1. Đọc [TASKS.md](TASKS.md), chọn 1 nhiệm vụ (B1–B8).
 2. Vibe-code với AI để hoàn thành — dùng công cụ bất kỳ (Claude, ChatGPT, Cursor, Copilot...).
-3. Sau mỗi lượt (hoặc sau khi xong task), ghi log — xem [AI_LOG_GUIDE.md](AI_LOG_GUIDE.md).
-4. Viết test cho tính năng vừa thêm, đảm bảo `pytest -v` xanh hết (baseline + test mới).
-5. Mở PR — bot `pr-guard` tự chạy 3 kiểm tra (secret, PII, build+test). PR chỉ merge được khi cả 3 xanh.
+3. Viết test cho tính năng vừa thêm, đảm bảo `pytest -v` xanh hết (baseline + test mới).
+4. Sau khi dừng lại (xong hoặc bỏ cuộc), yêu cầu **chính AI agent** tự ghi log — xem [AI_LOG_GUIDE.md](AI_LOG_GUIDE.md).
+5. Mở PR — bot `pr-guard` tự chạy 4 kiểm tra (secret, PII, AI log, build+test). PR chỉ merge được khi cả 4 xanh.
 
 ## Dựng thành repo GitHub thật
 

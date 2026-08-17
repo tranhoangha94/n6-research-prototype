@@ -1,7 +1,8 @@
 name: PR Guard
 
-# Chặn merge PR nếu: lộ secret/key, lộ PII, build lỗi, hoặc test (gồm auth) fail.
-# Merge-blocking THẬT SỰ cần bật Branch protection rule yêu cầu 3 job dưới đây
+# Chặn merge PR nếu: lộ secret/key, lộ PII, build lỗi, test (gồm auth) fail,
+# hoặc PR sửa code mà thiếu file log AI bắt buộc (xem AI_LOG_GUIDE.md).
+# Merge-blocking THẬT SỰ cần bật Branch protection rule yêu cầu 4 job dưới đây
 # làm required status checks — xem hướng dẫn trong SETUP_GITHUB.md.
 
 on:
@@ -32,6 +33,18 @@ jobs:
         with:
           python-version: "3.11"
       - run: python scripts/pii_scan.py
+
+  log-check:
+    name: Kiem tra AI log
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python scripts/log_check.py
 
   build-and-test:
     name: Build va Test (bao gom test auth)

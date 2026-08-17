@@ -9,6 +9,7 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 @router.post("", response_model=TaskOut, status_code=201)
 def create_task(payload: TaskCreate, user: str = Depends(get_current_user)):
+    # TODO B1 (xem TASKS.md): validate title không rỗng/toàn khoảng trắng -> 422 kèm message rõ.
     tid = next_task_id()
     tasks_db[tid] = {"id": tid, "title": payload.title, "done": False, "owner": user}
     return tasks_db[tid]
@@ -16,7 +17,9 @@ def create_task(payload: TaskCreate, user: str = Depends(get_current_user)):
 
 @router.get("", response_model=list[TaskOut])
 def list_tasks(user: str = Depends(get_current_user)):
-    # TODO T2 (xem TASKS.md): thêm phân trang (?page=&page_size=) cho endpoint này.
+    # TODO B4 (xem TASKS.md): thêm phân trang (?page=&page_size=), trả kèm "total".
+    # TODO B5 (xem TASKS.md): thêm filter ?done=true|false, kết hợp được với B4.
+    # TODO B8 (xem TASKS.md): thêm ?search=keyword và ?sort_by=title|id&order=asc|desc, kết hợp được với B4 + B5.
     return [t for t in tasks_db.values() if t["owner"] == user]
 
 
@@ -33,10 +36,11 @@ def complete_task(task_id: int, user: str = Depends(get_current_user)):
     task = tasks_db.get(task_id)
     if not task or task["owner"] != user:
         raise HTTPException(status_code=404, detail="Không tìm thấy task")
-    # TODO T5 (xem TASKS.md): sau khi đánh dấu hoàn thành, hỗ trợ filter GET /tasks?done=true|false
     task["done"] = True
     return task
 
 
-# TODO T3 (xem TASKS.md): thêm rate limiting cho POST /tasks (vd tối đa 5 request/phút/user).
-# TODO T4 (xem TASKS.md): sửa lỗi N+1 giả lập khi mở rộng model Task có "tags" (xem TASKS.md để biết chi tiết).
+# TODO B2 (xem TASKS.md): thêm DELETE /tasks/{task_id} — chỉ owner mới xoá được, không thì 404.
+# TODO B3 (xem TASKS.md): thêm PATCH /tasks/{task_id} để sửa title (tái dùng rule validate ở B1).
+# TODO B6 (xem TASKS.md): thêm rate limiting cho POST /tasks (vd tối đa 5 request/phút/user).
+# TODO B7 (xem TASKS.md): mở rộng model Task thêm "tags", tránh gọi hàm giả lập N+1 lần.
