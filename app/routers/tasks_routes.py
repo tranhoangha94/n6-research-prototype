@@ -37,6 +37,7 @@ def complete_task(task_id: int, user: str = Depends(get_current_user)):
     if not task or task["owner"] != user:
         raise HTTPException(status_code=404, detail="Không tìm thấy task")
     task["done"] = True
+    tasks_db[task_id] = task
     return task
 
 
