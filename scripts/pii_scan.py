@@ -2,8 +2,8 @@
 """
 Quét PII (thông tin cá nhân) đơn giản trong các file thay đổi của PR: email,
 số điện thoại VN, số định danh 12 chữ số. Đây là 1 job trong pr-guard.yml —
-job này thất bại (exit 1) thì PR không merge được (nếu đã bật branch protection,
-xem SETUP_GITHUB.md).
+job này thất bại (exit 1) thì PR không merge được (nếu đã bật branch protection
+cho repo, xem README.md).
 
 Đây là bộ lọc regex đơn giản cho mục đích giáo dục/demo — KHÔNG phải công cụ
 DLP đầy đủ, sẽ có false positive/negative. Với secret/API key thật, workflow
@@ -34,7 +34,7 @@ def has_real_email(line: str) -> bool:
     return False
 
 SKIP_PREFIXES = (".git/", "ai-log/entries/", "node_modules/", ".venv/", "__pycache__/")
-ALLOWLIST_FILES = {"scripts/pii_scan.py", "README.md", "TASKS.md", "AI_LOG_GUIDE.md", "SETUP_GITHUB.md"}
+ALLOWLIST_FILES = {"scripts/pii_scan.py", "README.md"}
 BINARY_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".lock", ".ico"}
 
 

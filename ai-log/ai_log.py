@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Ghi lại 1 lượt cộng tác với AI khi làm 1 nhiệm vụ trong TASKS.md.
+Ghi lại 1 lượt cộng tác với AI khi làm 1 nhiệm vụ trong README.md (danh sách B1-B9).
 
 Đây là công cụ thu dữ liệu Pha A (đo hiệu quả cộng tác AI) cho bài toán 4 — N6.
 Chạy sau mỗi lần bạn dùng AI để hoàn thành (hoặc thử hoàn thành) một task.
@@ -16,7 +16,7 @@ Ví dụ:
         --response "Đã sửa create_task: strip() title, raise HTTPException 422 nếu rỗng sau strip; thêm test test_create_task_empty_title_rejected" \
         --notes "AI ra đúng ngay lượt 1, 2 lượt sau chỉ để sửa response model"
 
-Xem AI_LOG_GUIDE.md để biết quy ước ghi log đầy đủ.
+Xem README.md để biết quy ước ghi log đầy đủ.
 """
 import argparse
 import datetime
@@ -63,7 +63,7 @@ def add_entry(args: argparse.Namespace) -> None:
     with open(LOG_FILE, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
-    # File JSON riêng cho lượt log này — bắt buộc phải commit cùng PR (xem AI_LOG_GUIDE.md).
+    # File JSON riêng cho lượt log này — bắt buộc phải commit cùng PR (xem README.md).
     # pr-guard (job log-check) chặn merge nếu PR sửa app/tests mà không có file này, nên phải
     # là kết quả của lệnh này (AI agent tự chạy), không phải log.jsonl bị ghi đè/quên add.
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
@@ -86,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     add_p = sub.add_parser("add", help="Thêm 1 entry log sau khi làm xong (hoặc bỏ cuộc) 1 task")
     add_p.add_argument("--member", required=True, help="Tên hoặc MSSV thành viên đã thực hiện")
-    add_p.add_argument("--task", required=True, help="Mã nhiệm vụ trong TASKS.md, vd B1, B2...")
+    add_p.add_argument("--task", required=True, help="Mã nhiệm vụ trong README.md, vd B1, B2...")
     add_p.add_argument(
         "--tool", required=True,
         choices=["claude", "chatgpt", "copilot", "cursor", "gemini", "khac"],
