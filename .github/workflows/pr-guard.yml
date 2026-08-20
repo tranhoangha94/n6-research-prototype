@@ -1,9 +1,9 @@
 name: PR Guard
 
-# Chặn merge PR nếu: lộ secret/key, lộ PII, build lỗi, test (gồm auth) fail,
-# hoặc PR sửa code mà thiếu file log AI bắt buộc (xem AI_LOG_GUIDE.md).
+# Chặn merge PR nếu: lộ secret/key, lộ PII, build lỗi, test fail,
+# hoặc PR sửa code mà thiếu file log AI bắt buộc (xem README.md).
 # Merge-blocking THẬT SỰ cần bật Branch protection rule yêu cầu 4 job dưới đây
-# làm required status checks — xem hướng dẫn trong SETUP_GITHUB.md.
+# làm required status checks (Settings → Branches, trên repo fork của bạn).
 
 on:
   pull_request:
@@ -47,7 +47,7 @@ jobs:
       - run: python scripts/log_check.py
 
   build-and-test:
-    name: Build va Test (bao gom test auth)
+    name: Build va Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

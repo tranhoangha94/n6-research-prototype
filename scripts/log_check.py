@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Xác nhận PR có kèm file log AI (JSON) do agent xuất ra — bắt buộc theo AI_LOG_GUIDE.md.
+Xác nhận PR có kèm file log AI (JSON) do agent xuất ra — bắt buộc theo README.md.
 Job này trong pr-guard.yml chặn merge nếu PR sửa app/tests mà không có file log tương
 ứng trong ai-log/entries/*.json — tránh trường hợp merge code mà quên/lười ghi log AI
 (dữ liệu Pha A là mục đích chính của bài toán 4, N6).
@@ -25,7 +25,7 @@ def check() -> None:
     if not log_files:
         print("PR có sửa code nhưng KHÔNG thấy file log AI mới trong ai-log/entries/*.json.")
         print("Bắt buộc: yêu cầu AI agent chạy `python ai-log/ai_log.py add ...` sau khi làm xong task")
-        print("(xem AI_LOG_GUIDE.md) — lệnh này tự sinh 1 file JSON, nhớ commit file đó cùng PR.")
+        print("(xem README.md) — lệnh này tự sinh 1 file JSON, nhớ commit file đó cùng PR.")
         sys.exit(1)
 
     print(f"Tìm thấy {len(log_files)} file log AI trong PR: {', '.join(log_files)}")
