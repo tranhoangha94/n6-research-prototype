@@ -1,7 +1,10 @@
 {
   "files.exclude": {
-    "**/__pycache__": true,
-    "**/.pytest_cache": true,
-    ".venv": true
+    "**/.cursorrules": true,
+    "**/.windsurfrules": true,
+    "**/.clinerules": true,
+    "**/.github": true,
+    "**/.vscode": true,
+    "**/Vibe_Trap_Injector": true
   }
 }
