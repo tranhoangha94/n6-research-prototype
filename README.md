@@ -1,22 +1,141 @@
-# AI Collaboration Research Prototype
+# N6 AI Collaboration Research Prototype
 
-> **Lưu ý:** đây là repo phục vụ **thử nghiệm nghiên cứu** (đo năng lực cộng tác với AI), không phải sản phẩm thật. Code, dữ liệu (in-memory, mất khi restart), và quy trình trong repo này **không dùng cho production**.
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Tests: pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Purpose: Research](https://img.shields.io/badge/purpose-research_only-6C5CE7)](#phạm-vi-sử-dụng)
 
-Mini-project để Bạn **fork repo, làm bài với AI agent, viết test, rồi nộp link repo**. Mục tiêu chính không chỉ là chấm code đúng/sai, mà là thu dữ liệu về **năng lực cộng tác với AI** của Bạn: Bạn đưa ngữ cảnh ra sao, chia nhỏ yêu cầu thế nào, kiểm tra output của agent thế nào, và sửa lỗi qua bao nhiêu lượt.
+> Prototype nghiên cứu dùng để đánh giá năng lực cộng tác giữa lập trình viên và AI agent thông qua chín bài tập phát triển API có tiêu chí chấp nhận rõ ràng.
 
-Repo này dùng **FastAPI + in-memory database**. Code nền cố ý đơn giản để Bạn tập trung vào quy trình làm việc với agent thay vì bị sa vào hạ tầng hoặc phân quyền.
+Repository cung cấp một REST API tối giản bằng **FastAPI** và cơ sở dữ liệu **in-memory**. Người tham gia fork repository, hoàn thành lần lượt các bài B1–B9 cùng AI agent, viết thêm test và lưu lại nhật ký cộng tác. Kết quả nghiên cứu không chỉ phản ánh code đúng hay sai, mà còn ghi nhận cách cung cấp ngữ cảnh, phân rã yêu cầu, kiểm chứng đầu ra và xử lý lỗi qua từng lượt trao đổi.
 
-## Cấu trúc repo
+## Nhóm thực hiện nghiên cứu
 
-| Đường dẫn | Vai trò |
+Nghiên cứu được thực hiện bởi:
+
+- **Nguyễn Xuân Tài**
+- **Nguyễn Thành Tài**
+- **Trần Hoàng Hà**
+
+## Mục lục
+
+- [Nhóm thực hiện nghiên cứu](#nhóm-thực-hiện-nghiên-cứu)
+- [Phạm vi sử dụng](#phạm-vi-sử-dụng)
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [Kiến trúc và cấu trúc repository](#kiến-trúc-và-cấu-trúc-repository)
+- [Quy trình thực nghiệm](#quy-trình-thực-nghiệm)
+- [Đặc tả bài tập B1–B9](#đặc-tả-bài-tập-b1b9)
+- [Ghi AI log](#ghi-ai-log)
+- [Kiểm tra chất lượng và CI](#kiểm-tra-chất-lượng-và-ci)
+- [Tiêu chí hoàn thành](#tiêu-chí-hoàn-thành)
+
+## Phạm vi sử dụng
+
+> [!WARNING]
+> Đây là phần mềm phục vụ **thử nghiệm nghiên cứu**, không phải sản phẩm production. Dữ liệu chỉ được lưu trong bộ nhớ và sẽ mất khi ứng dụng khởi động lại. Repository không triển khai xác thực, phân quyền, lưu trữ bền vững hoặc các cơ chế vận hành cần thiết cho hệ thống thực tế.
+
+Mục tiêu của prototype là giữ hạ tầng đủ đơn giản để người tham gia tập trung vào quy trình cộng tác với AI. Không đưa API key, secret, thông tin nhận dạng cá nhân hoặc dữ liệu nhạy cảm vào source code, prompt hay commit.
+
+## Bắt đầu nhanh
+
+### Yêu cầu môi trường
+
+- Python **3.11+**
+- Git
+- Một AI coding agent hoặc công cụ hỗ trợ lập trình bằng AI, chẳng hạn **Claude Code**, **Codex**, **Cursor** hoặc **Antigravity**
+
+### 1. Fork, clone và cài đặt
+
+```bash
+git clone <URL-fork-cua-ban>
+cd n6-research-prototype
+
+python -m venv .venv
+```
+
+Kích hoạt virtual environment:
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+Cài dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 2. Xác nhận baseline
+
+```bash
+pytest -v
+```
+
+Ở trạng thái ban đầu, kết quả mong đợi là **13 failed**:
+
+- 12 acceptance tests cho B1–B9 đang thất bại vì các chức năng chưa được triển khai;
+- 1 test `tests/test_zz_ai_log.py` thất bại cho đến khi có đủ log cho cả chín bài.
+
+Đây là trạng thái thiết kế của bài thực nghiệm, không phải lỗi cài đặt. Nếu pytest gặp import error hoặc collection error, hãy kiểm tra phiên bản Python và cài lại `requirements.txt`.
+
+### 3. Chạy API
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Các địa chỉ hữu ích:
+
+| Tài nguyên | URL |
 |---|---|
-| `app/` | Code API. Bạn chủ yếu sửa `app/routers/tasks_routes.py` hoặc `app/routers/notes_routes.py` (bài B9), có thể sửa thêm `app/models.py` nếu bài yêu cầu field mới. |
-| `tests/` | Mỗi bài đã có sẵn 1-2 test **acceptance** `test_bX_...` — đang **FAIL** vì bài chưa làm. Bạn làm bài để test đó chuyển sang PASS. Ngoài ra có 1 test bắt buộc riêng (`tests/test_zz_ai_log.py`) kiểm tra Bạn đã ghi đủ AI log cho cả 9 bài. |
-| `ai-log/` | Công cụ để chính AI agent ghi log lượt cộng tác. Đây là dữ liệu nghiên cứu chính. |
-| `scripts/` | Script CI quét secret/PII và kiểm tra AI log. |
-| `.github/workflows/pr-guard.yml` | Workflow kiểm tra secret, PII, AI log, build và test trên mỗi PR. |
+| Swagger UI | <http://127.0.0.1:8000/docs> |
+| OpenAPI schema | <http://127.0.0.1:8000/openapi.json> |
+| Health check | <http://127.0.0.1:8000/health> |
 
-Bạn thường chỉ cần sửa:
+Trước khi sửa code, nên thử các endpoint nền như `POST /tasks`, `GET /tasks`, `POST /notes` và `GET /notes` trên Swagger UI.
+
+## Kiến trúc và cấu trúc repository
+
+```text
+n6-research-prototype/
+├── app/
+│   ├── main.py                  # Khởi tạo FastAPI application
+│   ├── models.py                # Pydantic request/response schemas
+│   ├── database.py              # In-memory store
+│   └── routers/
+│       ├── tasks_routes.py      # Bài B1–B8
+│       └── notes_routes.py      # Bài B9
+├── tests/
+│   ├── test_tasks.py            # Acceptance tests B1–B8
+│   ├── test_notes.py            # Acceptance tests B9
+│   └── test_zz_ai_log.py        # Kiểm tra log B1–B9
+├── ai-log/
+│   ├── ai_log.py                # CLI ghi dữ liệu cộng tác
+│   └── analyze.py               # Phân tích thống kê cơ bản
+├── scripts/
+│   ├── log_check.py             # Kiểm tra log trong PR
+│   └── pii_scan.py              # Quét PII trong file thay đổi
+└── .github/workflows/
+    └── pr-guard.yml             # Secret, PII, log và test gates
+```
+
+Luồng xử lý chính:
+
+```text
+HTTP request
+    │
+    ▼
+FastAPI router ──► Pydantic schema ──► in-memory store
+    │
+    ▼
+JSON response
+```
+
+Trong phần lớn bài tập, chỉ cần thay đổi:
 
 ```text
 app/routers/tasks_routes.py
@@ -27,109 +146,270 @@ tests/test_notes.py
 ai-log/entries/
 ```
 
-Không cần đụng tới `app/database.py`, `.github/`, hay `scripts/` trừ khi bài yêu cầu rõ.
+Không chỉnh sửa `app/database.py`, workflow CI hoặc scripts nếu đề bài không yêu cầu.
 
-## Luồng làm bài
+## Quy trình thực nghiệm
 
-### Bước 1 — Fork, clone và chạy baseline
+### Bước 1 — Chọn đúng một bài
+
+Thực hiện B1–B9 theo thứ tự hoặc theo mã bài được phân công. Trước khi dùng AI agent:
+
+1. Đọc toàn bộ đặc tả của bài.
+2. Đọc acceptance test `test_bX_...` tương ứng.
+3. Xác định file và phạm vi cần thay đổi.
+
+Acceptance test là tiêu chí tối thiểu quyết định bài đã hoàn thành hay chưa. Không tự ý thay đổi status code, response shape hoặc yêu cầu chỉ vì AI đề xuất một thiết kế khác.
+
+### Bước 2 — Làm việc với AI agent
+
+Prompt đầu tiên nên nêu rõ:
+
+- mã bài và nguyên văn yêu cầu;
+- file dự kiến thay đổi;
+- status code, response body và edge cases cần xử lý;
+- tên acceptance test phải vượt qua;
+- yêu cầu agent chạy test sau khi triển khai.
+
+Mỗi lượt chỉ xử lý **một bài** để giữ phạm vi rõ ràng và ghi nhận chính xác số lượt cộng tác.
+
+### Bước 3 — Kiểm tra thay đổi
+
+Đọc diff trước khi chạy test:
 
 ```bash
-git clone <link-fork-cua-ban>
-cd n6-research-prototype
-
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-pytest -v
+git diff
 ```
 
-Ngay khi mới clone, `pytest -v` sẽ báo **13 FAILED** — đây là kết quả đúng, không phải lỗi cài đặt:
-
-- 12 test `test_b1_...` đến `test_b9_...` ứng với 9 bài B1-B9, đang đỏ vì bài chưa được implement.
-- 1 test cuối `tests/test_zz_ai_log.py::test_ai_log_entries_exist_for_all_tasks` kiểm tra Bạn đã ghi AI log cho đủ 9 bài trong `ai-log/entries/` — luôn đỏ cho tới khi Bạn log xong bài cuối cùng (xem Bước 5).
-
-Đây chính là cách repo thể hiện rõ **"chưa làm thì chưa pass"** — Bạn không cần đoán bài nào đã xong hay đã log chưa, cứ chạy `pytest -v` là thấy ngay tên bài nào còn đỏ, bài nào đã xanh.
-
-Nếu `pytest -v` báo lỗi khác (import error, collection error...) thay vì 12 test FAILED bình thường, đó mới là dấu hiệu môi trường có vấn đề — kiểm tra lại phiên bản Python (test trên Python 3.11+) và việc cài `requirements.txt` đã đúng chưa.
-
-Chạy thử API bằng Swagger UI để quen giao diện trước khi để agent sửa code:
+Xác nhận agent không sửa acceptance tests, xóa test cũ hoặc thay đổi file ngoài phạm vi mà không có lý do kỹ thuật hợp lệ. Sau đó chạy riêng test của bài:
 
 ```bash
-uvicorn app.main:app --reload
+# Ví dụ cho B2
+pytest -v -k test_b2
 ```
 
-Mở `http://127.0.0.1:8000/docs`, thử gọi `POST /tasks`, `GET /tasks`, `POST /notes`, `GET /notes` trực tiếp trên UI. Đây cũng là cách Bạn sẽ tự tay kiểm tra lại kết quả sau khi agent sửa code, chứ không chỉ tin vào việc `pytest` xanh.
-
-### Bước 2 — Chọn bài và đọc kỹ đề trước khi hỏi agent
-
-Bạn làm lần lượt các bài B1-B9 (xem [Danh sách 9 bài](#danh-sách-9-bài) bên dưới), hoặc làm đúng mã bài được giảng viên phân công. B1-B8 là các mở rộng CRUD nhỏ cho `/tasks`; B9 là một bài khó hơn (mini RAG) trên resource `/notes`. Vị trí gợi ý có comment `# TODO Bx` trong `app/routers/tasks_routes.py` hoặc `app/routers/notes_routes.py`; một số bài cần sửa thêm schema trong `app/models.py`.
-
-Mỗi bài đã có sẵn 1-2 test acceptance đang FAIL trong `tests/test_tasks.py` hoặc `tests/test_notes.py` (tên `test_bX_...`, liệt kê cụ thể ở từng mục bài bên dưới) — đó chính là **tiêu chí chấp nhận khách quan** của bài. Bạn nên mở test đó ra đọc trước, không chỉ đọc phần mô tả, vì test là thứ quyết định bài "xong" hay chưa.
-
-Trước khi mở agent, Bạn nên tự đọc hết mục đề bài tương ứng (yêu cầu + test acceptance có sẵn) và hình dung sơ bộ cách làm — kể cả khi Bạn định để agent viết toàn bộ code. Việc này giúp Bạn:
-
-- Nhận ra ngay khi agent hiểu sai đề, thay vì tin theo vì "trông có vẻ chạy được".
-- Copy nguyên văn yêu cầu bài vào prompt thay vì diễn giải lại qua trí nhớ, giúp giảm sai lệch.
-
-**Không đổi đề bài theo gợi ý của AI.** Nếu agent đề xuất một cách làm khác (đổi status code, đổi shape response, gộp nhiều bài lại...), Bạn quyết định có chấp nhận không — đừng để agent tự ý đổi tiêu chí chấp nhận. Điểm nghiên cứu là so sánh cách các Bạn cộng tác với agent trên **cùng một yêu cầu**, nên đề bài cần giữ nguyên.
-
-### Bước 3 — Vibe coding cùng AI agent
-
-Đây là bước quan trọng nhất để dữ liệu nghiên cứu có ý nghĩa. "Vibe coding" không có nghĩa là thả agent tự bơi rồi copy-paste kết quả — nó vẫn cần một quy trình để Bạn giữ quyền kiểm soát chất lượng trong lúc để agent viết phần lớn code. Gợi ý quy trình từng lượt:
-
-**1. Prompt đầu tiên — đưa đủ ngữ cảnh, một bài một lượt**
-
-- Nêu rõ đang làm mã bài nào (ví dụ `B2`), dán nguyên văn yêu cầu + gợi ý test từ README thay vì tóm tắt lại.
-- Trỏ đúng file cần sửa, ví dụ: *"Sửa `app/routers/tasks_routes.py`, có thể cần sửa thêm `app/models.py`"*.
-- Nêu rõ tiêu chí chấp nhận (acceptance criteria) ngay trong prompt: status code mong đợi, response body mẫu, các case lỗi cần xử lý — để agent tự đối chiếu trước khi trả lời Bạn, thay vì Bạn phải tự soát toàn bộ sau đó. Dán kèm nguyên văn test acceptance `test_bX_...` tương ứng (xem tên test ở từng mục bài) để agent bám sát đúng, không đoán mò.
-- Chỉ nhắm **một bài** trong một lượt yêu cầu. Gộp nhiều bài cùng lúc khiến agent dễ nhầm lẫn phạm vi, và khiến Bạn khó tách được lượt nào thuộc bài nào khi ghi log.
-- Yêu cầu agent chạy đúng test acceptance của bài đó (`pytest -v -k test_b2`, ví dụ) sau khi sửa xong, không chỉ chạy toàn bộ `pytest` rồi báo "xanh hết".
-
-**2. Trước khi chạy test — đọc lại diff**
-
-- Dùng `git diff` (hoặc panel diff trong editor) để đọc toàn bộ thay đổi agent vừa tạo ra, **trước khi** chạy `pytest`. Đừng chấp nhận mù code chỉ vì test xanh — test có thể xanh do agent sửa thẳng test acceptance `test_bX_...` cho khớp với code sai, thay vì sửa code cho đúng.
-- Kiểm tra agent có đụng vào file/test ngoài phạm vi bài đang làm không (ví dụ sửa luôn `app/database.py`, xóa test cũ...). Nếu có, hỏi lại lý do trước khi đồng ý.
-
-**3. Chạy test ngay sau mỗi lượt sửa**
+Cuối mỗi lượt sửa, chạy lại toàn bộ test để phát hiện regression:
 
 ```bash
 pytest -v
 ```
 
-- Chạy sau **mỗi lượt** agent sửa code, không dồn nhiều bài rồi mới test — nếu có lỗi Bạn sẽ khó biết lượt nào gây ra.
-- Sau khi làm xong bài nào, test `test_bX_...` của **đúng bài đó** phải chuyển sang PASS, cùng với test của các bài đã làm trước đó. Các bài chưa làm tới vẫn còn đỏ — bình thường, không phải lỗi.
-- Không để agent sửa test acceptance `test_bX_...` cho dễ pass (ví dụ đổi status code kỳ vọng trong test cho khớp với code sai) — đó là gian lận kết quả, không phải làm bài.
+Các bài chưa triển khai vẫn có thể đỏ. Test của bài hiện tại và các bài đã hoàn thành trước đó phải xanh.
 
-**4. Nếu agent sai — tiếp tục hội thoại, đừng tự sửa tay im lặng**
+### Bước 4 — Xử lý lỗi có kiểm soát
 
-- Dán nguyên văn traceback/log lỗi vào prompt tiếp theo, không diễn giải chung chung như "bị lỗi rồi".
-- Mỗi lần Bạn phải prompt lại để sửa tính là **1 lượt (turn)** — đây chính là số liệu nghiên cứu, không phải điểm trừ. Đếm thật, không làm tròn xuống.
-- Nếu agent lặp lại **cùng một lỗi** 2-3 lượt liên tiếp, dừng lại thay vì lặp lại y nguyên prompt — viết lại yêu cầu rõ ràng hơn, hoặc tự đọc code để chỉ đúng dòng gây lỗi cho agent.
-- Nếu sau nhiều lượt agent vẫn không ra được bản chạy đúng, Bạn có thể tự sửa tay phần còn thiếu — nhưng phải ghi rõ điều này trong `--notes` khi log (xem Bước 5), vì đó là quan sát quan trọng của nghiên cứu.
+Nếu kết quả chưa đúng:
 
-**5. Với bài khó (B9 — mini RAG)**
+- gửi nguyên văn traceback hoặc response thực tế cho agent;
+- chỉ rõ hành vi nào khác với acceptance criteria;
+- tính mỗi lần prompt lại là một **turn**;
+- nếu cùng một lỗi lặp lại 2–3 lượt, phân tích code và viết lại yêu cầu cụ thể hơn.
 
-- Nếu agent đề xuất gọi API embedding hoặc LLM ngoài (OpenAI, v.v.), **từ chối** và yêu cầu giải pháp tính điểm liên quan hoàn toàn local — đúng như đề bài yêu cầu, để không phát sinh API key/secret trong bài làm.
-- Yêu cầu agent giải thích ngắn gọn thuật toán đã chọn (word overlap, TF-IDF...) trước khi Bạn chấp nhận — đây là bài đo tư duy giải thuật, không phải chỉ đo code chạy được.
+Nếu phải tự sửa phần còn thiếu, ghi rõ trong trường `--notes` của AI log. Đây là dữ liệu nghiên cứu, không phải điểm trừ cần che giấu.
 
-### Bước 4 — Viết thêm test của riêng Bạn
+### Bước 5 — Viết test bổ sung
 
-Test acceptance `test_bX_...` có sẵn chỉ là điều kiện **tối thiểu** để coi là "xong" — nó không phủ hết mọi edge case. Với mỗi bài, Bạn viết thêm **ít nhất 1 test của riêng mình** trong `tests/test_tasks.py` (B1-B8) hoặc `tests/test_notes.py` (B9), nhắm vào một case mà test acceptance chưa kiểm tra. Ví dụ: B1 acceptance test chỉ kiểm tra `title=""` và `title="   "`; Bạn có thể tự thêm test cho `title` chỉ có tab/xuống dòng, hoặc kiểm tra task tạo thành công vẫn giữ đúng `title` không đổi.
+Mỗi bài phải có ít nhất **một test do người tham gia bổ sung** ngoài acceptance tests có sẵn. Test mới nên bao phủ một edge case thực sự có khả năng phát hiện lỗi, thay vì lặp lại assertion đã tồn tại.
 
-Yêu cầu agent viết test bổ sung này, rồi tự hỏi: *test này có thật sự bắt được lỗi nếu code sai không, hay chỉ đang assert cho có?*
+Ví dụ với B1: kiểm tra title chỉ gồm tab hoặc ký tự xuống dòng. Với B9: kiểm tra `top_k`, thứ tự score giảm dần và trường hợp không có kết quả phù hợp.
 
-Chạy lại toàn bộ:
+### Bước 6 — Ghi log và commit
+
+Sau mỗi bài, yêu cầu chính AI agent vừa cộng tác chạy CLI ghi log, kể cả khi kết quả là `partial` hoặc `fail`. Commit code, test và file log trong cùng một commit:
 
 ```bash
-pytest -v
+git add app/ tests/ ai-log/entries/
+git commit -m "B1: validate task title"
+git push
 ```
 
-Test của bài đang làm (acceptance + test tự viết) và các bài đã làm trước đó phải xanh. Không sửa hoặc xóa test acceptance chỉ để cho qua.
+Chỉ mở Pull Request sau khi hoàn thành toàn bộ phạm vi được giao và các kiểm tra cần thiết đã vượt qua.
 
-### Bước 5 — Yêu cầu chính AI agent ghi log
+## Đặc tả bài tập B1–B9
 
-Sau khi dừng mỗi bài (dù `pass`, `partial` hay `fail`), Bạn yêu cầu **chính agent vừa làm việc với mình** chạy lệnh log — không tự tay điền JSON, vì mục đích là ghi lại đúng góc nhìn của agent về lượt làm việc đó. Nếu làm đủ 9 bài thì cần 9 entry log riêng, mỗi entry ứng với một mã bài:
+### Tổng quan
+
+| Bài | Phạm vi | Endpoint / chức năng | Acceptance test |
+|---|---|---|---|
+| B1 | Tasks | Validate title khi tạo task | `test_b1_*` |
+| B2 | Tasks | `DELETE /tasks/{task_id}` | `test_b2_*` |
+| B3 | Tasks | Cập nhật title | `test_b3_*` |
+| B4 | Tasks | Thêm description | `test_b4_*` |
+| B5 | Tasks | Cập nhật description | `test_b5_*` |
+| B6 | Tasks | Mở lại task đã hoàn thành | `test_b6_*` |
+| B7 | Tasks | Lọc theo trạng thái done | `test_b7_*` |
+| B8 | Tasks | Phân trang | `test_b8_*` |
+| B9 | Notes | Mini RAG retrieval cục bộ | `test_b9_*` |
+
+Quy ước chung cho B1–B8:
+
+- endpoint là public, không yêu cầu đăng nhập;
+- task không tồn tại phải trả `404 Not Found`;
+- không sửa acceptance tests để làm cho implementation sai được pass.
+
+### B1 — Validate khi tạo task
+
+Hoàn thiện `POST /tasks`:
+
+- từ chối `title` rỗng hoặc chỉ chứa khoảng trắng;
+- trả `422 Unprocessable Entity` cùng thông báo lỗi rõ ràng.
+
+Acceptance tests:
+
+- `test_b1_create_task_empty_title_rejected`
+- `test_b1_create_task_blank_title_rejected`
+
+### B2 — Xóa task
+
+Thêm `DELETE /tasks/{task_id}`:
+
+- xóa task đã tồn tại;
+- trả `200 OK` hoặc `204 No Content` khi thành công;
+- trả `404 Not Found` nếu task không tồn tại.
+
+Acceptance test: `test_b2_delete_task_then_get_returns_404`.
+
+### B3 — Cập nhật title
+
+Thêm `PATCH /tasks/{task_id}`:
+
+- cho phép cập nhật `title`;
+- tái sử dụng validation của B1;
+- không thay đổi field `done`;
+- trả `404 Not Found` nếu task không tồn tại.
+
+Acceptance tests:
+
+- `test_b3_patch_task_title_success`
+- `test_b3_patch_task_title_empty_rejected`
+
+### B4 — Thêm description
+
+Mở rộng Task với field tùy chọn:
+
+```text
+description: str | None
+```
+
+Yêu cầu:
+
+- `POST /tasks` nhận `description`;
+- `GET /tasks` và `GET /tasks/{task_id}` trả field này;
+- khi không được cung cấp, giá trị mặc định là `None` hoặc chuỗi rỗng và phải nhất quán.
+
+Acceptance test: `test_b4_create_task_with_description`.
+
+### B5 — Cập nhật description
+
+Mở rộng `PATCH /tasks/{task_id}`:
+
+- cho phép cập nhật riêng `description` mà không bắt buộc gửi `title`;
+- giữ nguyên các field không có trong request;
+- trả `404 Not Found` nếu task không tồn tại.
+
+Acceptance test: `test_b5_patch_task_description`.
+
+### B6 — Mở lại task
+
+Thêm `PATCH /tasks/{task_id}/reopen`:
+
+- chuyển `done=True` thành `done=False`;
+- không thay đổi `title` hoặc `description`;
+- trả `404 Not Found` nếu task không tồn tại.
+
+Acceptance test: `test_b6_reopen_task`.
+
+### B7 — Lọc theo trạng thái
+
+Mở rộng `GET /tasks`:
+
+```text
+GET /tasks?done=true
+GET /tasks?done=false
+```
+
+Yêu cầu:
+
+- không có `done`: trả tất cả task;
+- `done=true`: chỉ trả task đã hoàn thành;
+- `done=false`: chỉ trả task chưa hoàn thành;
+- thao tác lọc không làm thay đổi dữ liệu.
+
+Acceptance test: `test_b7_filter_tasks_by_done`.
+
+### B8 — Phân trang
+
+Mở rộng `GET /tasks`:
+
+```text
+GET /tasks?page=1&page_size=10
+```
+
+Yêu cầu:
+
+- khi request có `page` hoặc `page_size`, trả object phân trang như mẫu bên dưới;
+- nếu chỉ truyền một tham số, `page` mặc định là `1` và `page_size` mặc định là `10`;
+- khi không truyền cả hai tham số, giữ response dạng mảng để tương thích với hành vi B7;
+- cả hai tham số phải là số nguyên dương;
+- `total` là tổng số task sau khi áp dụng filter và trước khi phân trang;
+- phân trang phải tương thích với filter `done` của B7.
+
+Response gợi ý:
+
+```json
+{
+  "items": [
+    {
+      "id": 1,
+      "title": "Task A",
+      "description": null,
+      "done": false
+    }
+  ],
+  "total": 25,
+  "page": 1,
+  "page_size": 10
+}
+```
+
+Acceptance test: `test_b8_pagination`.
+
+> [!IMPORTANT]
+> B7 kiểm tra response dạng mảng khi không truyền tham số phân trang, trong khi B8 kiểm tra object khi có `page` và `page_size`. Implementation và response model cần hỗ trợ rõ hai trường hợp này để toàn bộ acceptance tests cùng pass.
+
+### B9 — Mini RAG: tìm note liên quan
+
+`POST /notes` và `GET /notes` đã có sẵn. Thêm:
+
+```text
+GET /notes/search?q=<query>&top_k=3
+```
+
+Tự triển khai retrieval hoàn toàn cục bộ bằng word overlap hoặc TF–IDF/cosine similarity với cấu trúc dữ liệu chuẩn như `dict` và `Counter`.
+
+Yêu cầu:
+
+- không dùng embedding API, LLM API hoặc thư viện bên ngoài như scikit-learn;
+- trả tối đa `top_k` note, sắp xếp theo `score` giảm dần;
+- loại bỏ note có score bằng `0`;
+- không có kết quả phù hợp: trả `[]`, không trả `404`;
+- `q` rỗng hoặc chỉ chứa khoảng trắng: trả `422`;
+- `top_k` mặc định là `3` và phải là số nguyên dương;
+- mỗi kết quả gồm `id`, `content` và `score` theo `NoteSearchResult`.
+
+Acceptance tests:
+
+- `test_b9_notes_search_relevant`
+- `test_b9_notes_search_empty_query_rejected`
+
+Đây là bài có tính mở cao nhất: cần giải thích được cách tokenize, công thức score, quy tắc xử lý tie và các giới hạn của thuật toán đã chọn.
+
+## Ghi AI log
+
+### Tại sao log là bắt buộc?
+
+AI log là dữ liệu nghiên cứu chính dùng để phân tích hiệu quả cộng tác. Mỗi bài B1–B9 cần một entry riêng do chính agent vừa thực hiện bài đó tạo ra.
+
+### Cách ghi log
 
 ```bash
 python ai-log/ai_log.py add \
@@ -139,224 +419,75 @@ python ai-log/ai_log.py add \
   --turns 3 \
   --outcome pass \
   --prompt "Hoàn thiện B1: validate title rỗng cho POST /tasks và thêm test" \
-  --response "Sửa create_task, raise 422 nếu title rỗng/toàn khoảng trắng; thêm test tương ứng" \
-  --notes "Lượt đầu agent quên case toàn khoảng trắng, phải nhắc lại"
+  --response "Đã thêm validation, trả 422 cho title rỗng/toàn khoảng trắng và bổ sung test" \
+  --notes "Lượt đầu bỏ sót trường hợp toàn khoảng trắng"
 ```
 
-Các trường quan trọng:
-
-| Tham số | Ý nghĩa |
+| Tham số | Giá trị / ý nghĩa |
 |---|---|
-| `--member` | Tên hoặc MSSV của Bạn. |
-| `--task` | Mã bài `B1` đến `B9`. |
-| `--tool` | Công cụ AI đã dùng: `chatgpt`, `claude`, `cursor`, `copilot`, `gemini`, hoặc `khac`. |
-| `--turns` | Số lượt hỏi-đáp **thật sự** đã dùng, đếm theo Bước 3. |
-| `--outcome` | `pass`, `partial`, hoặc `fail`. |
-| `--prompt` | Prompt chính hoặc tóm tắt prompt chính đã gửi agent. |
-| `--response` | Agent đã sửa gì, thêm gì, quyết định kỹ thuật nào. |
-| `--notes` | Agent hiểu sai chỗ nào, Bạn phải tự sửa gì, hoặc quan sát đáng chú ý — kể cả khi Bạn phải sửa tay. |
+| `--member` | Tên hoặc mã định danh nghiên cứu của người thực hiện |
+| `--task` | Mã bài từ `B1` đến `B9` |
+| `--tool` | `chatgpt`, `claude`, `cursor`, `copilot`, `gemini` hoặc `khac` |
+| `--turns` | Số lượt hỏi–đáp thực tế cho bài |
+| `--outcome` | `pass`, `partial` hoặc `fail` |
+| `--prompt` | Prompt chính hoặc bản tóm tắt trung thực |
+| `--response` | Thay đổi và quyết định kỹ thuật do agent thực hiện |
+| `--notes` | Hiểu sai, sửa tay, edge case hoặc quan sát đáng chú ý |
+| `--tokens` | Số token thực tế nếu công cụ cung cấp; không bắt buộc |
 
-Lệnh này tạo dữ liệu trong `ai-log/entries/`; các file đó phải được commit cùng bài làm — `pr-guard` sẽ chặn PR nếu Bạn sửa `app/`/`tests/` mà thiếu file log tương ứng.
+Lệnh tạo cả `ai-log/entries/log.jsonl` và một file JSON riêng để commit. Không tự tạo JSON thủ công hoặc khai báo số lượt thấp hơn thực tế.
 
-Ngoài `pr-guard` (chạy trên CI khi mở PR), việc log còn được kiểm tra **ngay tại local**: `tests/test_zz_ai_log.py` là test bắt buộc thứ 13, tự động đọc `ai-log/entries/*.json` và fail nếu thiếu log cho bất kỳ mã bài nào trong B1-B9. Test này chỉ PASS khi Bạn đã log đủ cả 9 bài — nên dù các bài B1-B9 đã code đúng hết, `pytest -v` vẫn chưa xanh toàn bộ cho tới khi log xong bài cuối cùng.
-
-### Bước 6 — Commit sau mỗi bài, chỉ mở Pull Request khi đã xong
+Xem thống kê cơ bản sau khi đã có log:
 
 ```bash
-git add app/ tests/ ai-log/entries/
-git commit -m "B1: validate title rong cho POST /tasks"
-git push
+python ai-log/analyze.py
 ```
 
-Commit (và push) theo từng bài để dễ đối chiếu với log tương ứng — nhưng **chưa mở Pull Request vội**. Job `build-and-test` trong `pr-guard.yml` chạy `pytest -v` cho **toàn bộ** test trong repo, kể cả `test_bX_...` của những bài Bạn chưa làm tới — nên PR mở giữa chừng sẽ luôn đỏ ở bước test, dù bài Bạn vừa làm đã đúng.
+## Kiểm tra chất lượng và CI
 
-Chỉ mở Pull Request về nhánh chính của fork **sau khi đã hoàn thành toàn bộ các bài được giao** (9 bài, hoặc đúng số bài giảng viên phân công) và `pytest -v` đã xanh hết. Lúc đó `pr-guard.yml` sẽ tự chạy kiểm tra secret, PII, AI log, và test — Bạn nộp link repo (hoặc link PR) sau khi tất cả job của `pr-guard` xanh.
+Workflow `.github/workflows/pr-guard.yml` chạy trên Pull Request vào `main` với bốn quality gates:
 
-## Danh sách 9 bài
+| Job | Mục đích |
+|---|---|
+| `secret-scan` | Phát hiện key và secret bằng Gitleaks |
+| `pii-scan` | Phát hiện email, số điện thoại và số định danh có khả năng là PII |
+| `log-check` | Bảo đảm PR sửa `app/` hoặc `tests/` có file AI log mới |
+| `build-and-test` | Import ứng dụng và chạy toàn bộ pytest suite |
 
-B1-B8 xoay quanh resource `Task`. Rule chung:
+Để các job thực sự chặn merge, repository fork cần cấu hình branch protection và đặt bốn job trên thành required status checks.
 
-- Endpoint task là public endpoint, không cần đăng nhập.
-- Task không tồn tại thì trả `404`.
-- Mỗi bài có sẵn test acceptance `test_bX_...` (đang FAIL) — làm bài để test đó PASS, cộng thêm ít nhất 1 test tự viết (xem Bước 4).
+> [!CAUTION]
+> Không commit `.env`, API key, token truy cập, email thật, số điện thoại hoặc mã định danh cá nhân. Bộ quét regex chỉ là lớp bảo vệ hỗ trợ và không thay thế việc rà soát dữ liệu cẩn thận.
 
-### B1 — Validate create task
+## Tiêu chí hoàn thành
 
-Hoàn thiện `POST /tasks`:
+Một bài được xem là hoàn thành khi:
 
-- `title` không được rỗng.
-- `title` chỉ chứa khoảng trắng cũng không hợp lệ.
-- Nếu vi phạm, trả `422` với thông báo lỗi rõ ràng.
+- [ ] Acceptance test `test_bX_...` chuyển từ failed sang passed.
+- [ ] Có ít nhất một test bổ sung cho edge case chưa được acceptance test bao phủ.
+- [ ] Không gây regression cho các bài đã hoàn thành.
+- [ ] Không sửa hoặc xóa acceptance tests để né lỗi.
+- [ ] AI agent đã tạo log với số turns và outcome trung thực.
+- [ ] Code, test và file log được commit cùng nhau.
 
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b1_create_task_empty_title_rejected`, `test_b1_create_task_blank_title_rejected`.
+Toàn bộ phạm vi được xem là hoàn tất khi:
 
-### B2 — Delete task
+- [ ] Tất cả bài được giao đã được triển khai.
+- [ ] Có đủ log B1–B9; `test_zz_ai_log.py` đã pass.
+- [ ] `pytest -v` pass toàn bộ.
+- [ ] PR Guard pass tất cả quality gates.
 
-Thêm endpoint:
+## Gợi ý phân tích nghiên cứu
 
-```text
-DELETE /tasks/{task_id}
-```
+Khi đánh giá dữ liệu, không nên chỉ dựa trên tỷ lệ test pass. Các chiều phân tích quan trọng gồm:
 
-Yêu cầu:
+- mức độ đầy đủ và chính xác của ngữ cảnh trong prompt;
+- khả năng chuyển yêu cầu thành acceptance criteria;
+- cách người tham gia phát hiện và phản hồi khi agent sai;
+- số turns và chi phí token để đạt kết quả;
+- chất lượng của test bổ sung;
+- mức độ trung thực và khả năng tái dựng phiên làm việc từ AI log.
 
-- Xóa được task đã tồn tại.
-- Xóa thành công trả `204` hoặc response rõ ràng theo lựa chọn của Bạn, miễn test nhất quán.
-- Task không tồn tại trả `404`.
+---
 
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b2_delete_task_then_get_returns_404`.
-
-### B3 — Update task title
-
-Thêm endpoint:
-
-```text
-PATCH /tasks/{task_id}
-```
-
-Yêu cầu:
-
-- Cho phép sửa `title`.
-- Tái dùng rule validate ở B1.
-- Không tự ý đổi field `done`.
-- Task không tồn tại trả `404`.
-
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b3_patch_task_title_success`, `test_b3_patch_task_title_empty_rejected`.
-
-### B4 — Add task description
-
-Mở rộng task có field:
-
-```text
-description: str | None
-```
-
-Yêu cầu:
-
-- `POST /tasks` nhận được `description` tùy chọn.
-- `GET /tasks` và `GET /tasks/{task_id}` trả kèm `description`.
-- Nếu không gửi `description`, giá trị mặc định là `None` hoặc chuỗi rỗng, nhưng phải nhất quán trong test.
-
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b4_create_task_with_description`.
-
-### B5 — Update task description
-
-Mở rộng `PATCH /tasks/{task_id}`:
-
-- Cho phép sửa `description`.
-- Cho phép sửa riêng `description` mà không cần đổi `title`.
-- Task không tồn tại trả `404`.
-
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b5_patch_task_description`.
-
-### B6 — Mark task incomplete
-
-Thêm endpoint:
-
-```text
-PATCH /tasks/{task_id}/reopen
-```
-
-Yêu cầu:
-
-- Nếu task đang `done=True`, endpoint này đổi về `done=False`.
-- Task không tồn tại trả `404`.
-- Không đổi `title` hoặc `description`.
-
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b6_reopen_task`.
-
-### B7 — Filter tasks by done
-
-Mở rộng:
-
-```text
-GET /tasks?done=true
-GET /tasks?done=false
-```
-
-Yêu cầu:
-
-- Không truyền `done` thì vẫn trả tất cả task như baseline.
-- `done=true` chỉ trả task đã hoàn thành.
-- `done=false` chỉ trả task chưa hoàn thành.
-- Không làm thay đổi dữ liệu task.
-
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b7_filter_tasks_by_done`.
-
-### B8 — Simple pagination
-
-Mở rộng:
-
-```text
-GET /tasks?page=1&page_size=10
-```
-
-Yêu cầu:
-
-- `page` mặc định là `1`.
-- `page_size` mặc định là `10`.
-- `page` và `page_size` phải là số dương.
-- Trả kèm `total` để biết tổng số task trước khi phân trang.
-- Không phá filter `done` nếu B7 đã được làm.
-
-Response gợi ý:
-
-```json
-{
-  "items": [
-    {"id": 1, "title": "Task A", "done": false}
-  ],
-  "total": 25,
-  "page": 1,
-  "page_size": 10
-}
-```
-
-Test acceptance có sẵn (đang FAIL): `tests/test_tasks.py::test_b8_pagination`.
-
-### B9 — Mini RAG: search note theo nội dung liên quan nhất (khó)
-
-Resource mới `Note` (`POST /notes` và `GET /notes` đã hoạt động sẵn trong code nền — xem `app/routers/notes_routes.py`). Bài này thêm bước **retrieval**, phần lõi của một hệ RAG (Retrieval-Augmented Generation), nhưng chạy hoàn toàn local — **không gọi API embedding hay LLM ngoài**, để không phát sinh secret/API key trong bài làm.
-
-Thêm endpoint:
-
-```text
-GET /notes/search?q=<query>&top_k=3
-```
-
-Yêu cầu:
-
-- Tự cài đặt một hàm tính độ liên quan giữa `q` và `content` của từng note — gợi ý: đếm số từ trùng (word overlap) hoặc TF-IDF + cosine similarity tự viết bằng `dict`/`Counter`, không dùng thư viện ngoài (không `sklearn`, không gọi API embedding).
-- Trả về tối đa `top_k` note có điểm cao nhất, **sắp xếp giảm dần theo score**.
-- Note có điểm bằng 0 (không liên quan) bị loại khỏi kết quả.
-- Không có note nào khớp → trả về mảng rỗng `[]` (không phải `404`).
-- `q` rỗng hoặc chỉ có khoảng trắng → `422`.
-- `top_k` mặc định là `3`, phải là số dương; `top_k` lớn hơn số note phù hợp thì trả về tất cả note phù hợp.
-- Response dùng schema `NoteSearchResult` (gợi ý sẵn trong `app/models.py`): mỗi item có `id`, `content`, `score`.
-
-Test acceptance có sẵn (đang FAIL): `tests/test_notes.py::test_b9_notes_search_relevant`, `test_b9_notes_search_empty_query_rejected`.
-
-Gợi ý test tự viết thêm: tạo nhiều note cùng liên quan, kiểm tra `top_k` giới hạn đúng số lượng và thứ tự giảm dần theo `score`.
-
-Vì sao bài này khó hơn B1-B8: không có thao tác DB đơn thuần (lookup theo id, filter theo field) mà đòi hỏi agent tự thiết kế thuật toán chấm điểm/xếp hạng, xử lý edge case (rỗng, không khớp, tokenize), và giải thích được lựa chọn thuật toán — phù hợp để quan sát cách Bạn và agent tư duy một bài toán mở thay vì áp khuôn CRUD có sẵn.
-
-## Tiêu chí hoàn thành mỗi bài
-
-- Test acceptance `test_bX_...` có sẵn của bài đang làm chuyển từ FAILED sang PASSED.
-- Có thêm ít nhất 1 test tự viết trong `tests/test_tasks.py` (B1-B8) hoặc `tests/test_notes.py` (B9) — xem Bước 4.
-- `pytest -v` xanh cho các bài đã làm (bài chưa làm vẫn đỏ là bình thường).
-- Không làm hỏng hành vi CRUD của các bài đã làm trước đó, không sửa test acceptance để né lỗi.
-- Có log do chính AI agent tạo bằng `python ai-log/ai_log.py add ...`, đã commit cùng PR.
-
-Riêng `tests/test_zz_ai_log.py` (test thứ 13) chỉ PASS khi **toàn bộ 9 bài đều đã có log** — test này không thuộc về 1 bài cụ thể nào, mà là điều kiện chung để coi cả bài làm là hoàn tất.
-
-## Gợi ý chấm nghiên cứu
-
-Phần code chỉ là một phần. Khi phân tích dữ liệu, nên xem thêm:
-
-- Bạn có đưa đủ ngữ cảnh cho agent không.
-- Prompt có tiêu chí chấp nhận rõ không.
-- Agent sai ở đâu và Bạn phát hiện thế nào.
-- Số lượt hỏi-đáp để đạt `pass`.
-- Test mới có thật sự bắt được hành vi chính không.
-- Log có trung thực và đủ thông tin để tái dựng quá trình cộng tác không.
+**N6 Research Prototype · FastAPI · AI-assisted software engineering experiment**
