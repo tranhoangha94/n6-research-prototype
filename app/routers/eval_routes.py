@@ -251,10 +251,22 @@ async def submit_test(eval_id: str, payload: Dict[str, Any]):
         "chi": chi
     }
     
+    submitted_at = datetime.datetime.now().isoformat()
+    eval_record["submitted_at"] = submitted_at
+    eval_record["can_resubmit"] = True
+    eval_record["resubmit_seconds_left"] = 300
+    eval_record["has_answers"] = True
+    
     # Save back to database
     eval_db[eval_id] = eval_record
     
-    return {"message": "Nộp bài test thành công", "score": correct_count, "eval_id": eval_id}
+    return {
+        "message": "Nộp bài test thành công", 
+        "score": correct_count, 
+        "eval_id": eval_id,
+        "can_resubmit": True,
+        "resubmit_seconds_left": 300
+    }
 
 @router.get("/lookup/{mssv}")
 def lookup_submissions(mssv: str):
@@ -276,6 +288,24 @@ def get_evaluation(eval_id: str):
     if eval_record.get("is_deleted", False):
         raise HTTPException(status_code=410, detail="Bài nộp này đã bị vô hiệu hóa hoặc chuyển vào thùng rác bởi quản trị viên.")
         
+    # Tính toán cửa sổ nộp lại 5 phút
+    submitted_at_str = eval_record.get("submitted_at")
+    if submitted_at_str:
+        try:
+            submitted_at = datetime.datetime.fromisoformat(submitted_at_str)
+            elapsed = (datetime.datetime.now() - submitted_at).total_seconds()
+            remaining = max(0, int(300 - elapsed))
+            eval_record["can_resubmit"] = (remaining > 0)
+            eval_record["resubmit_seconds_left"] = remaining
+        except Exception:
+            eval_record["can_resubmit"] = False
+            eval_record["resubmit_seconds_left"] = 0
+    else:
+        eval_record["can_resubmit"] = False
+        eval_record["resubmit_seconds_left"] = 0
+
+    eval_record["has_answers"] = bool(eval_record.get("test_completed"))
+
     # Tự động bổ sung mcq_review & essay_review nếu bài nộp cũ chưa có
     if eval_record.get("test_completed") and "test_results" in eval_record:
         tr = eval_record["test_results"]
@@ -317,3 +347,4 @@ def get_evaluation(eval_id: str):
             tr["essay_review"] = essay_review
             
     return eval_record
+
