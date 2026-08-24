@@ -1,7 +1,9 @@
-from fastapi import APIRouter
+from collections import Counter
+
+from fastapi import APIRouter, HTTPException, Query
 
 from app.database import next_note_id, notes_db
-from app.models import NoteCreate, NoteOut
+from app.models import NoteCreate, NoteOut, NoteSearchResult
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -18,7 +20,49 @@ def list_notes():
     return list(notes_db.values())
 
 
-# TODO B9 (xem README.md): thêm GET /notes/search?q=...&top_k=3 — mini RAG retrieval.
-# Tính điểm liên quan giữa q và content của từng note (không dùng embedding/LLM API
-# ngoài — xem README.md để biết gợi ý thuật toán), trả về top_k note điểm cao nhất
-# giảm dần, loại bỏ note điểm 0. response_model=list[NoteSearchResult] (xem app/models.py).
+def _tokenize(text: str) -> list[str]:
+    """B9: Tokenize đơn giản - chuyển về lowercase, tách theo khoảng trắng."""
+    return text.lower().split()
+
+
+def _compute_score(query: str, content: str) -> float:
+    """B9: Tính điểm liên quan dùng word overlap với TF-like weighting."""
+    q_tokens = _tokenize(query)
+    c_tokens = _tokenize(content)
+    c_counter = Counter(c_tokens)
+
+    if not q_tokens:
+        return 0.0
+
+    score = 0.0
+    for token in q_tokens:
+        score += c_counter.get(token, 0)
+
+    # Normalize by query length
+    return score / len(q_tokens)
+
+
+@router.get("/search", response_model=list[NoteSearchResult])
+def search_notes(
+    q: str = Query(..., description="Từ khóa tìm kiếm"),
+    top_k: int = Query(3, ge=1, description="Số kết quả tối đa"),
+):
+    """B9: Tìm kiếm note theo điểm liên quan sử dụng word overlap."""
+    # Từ chối query rỗng hoặc chỉ khoảng trắng
+    if not q or not q.strip():
+        raise HTTPException(status_code=422, detail="Query không được rỗng")
+
+    results = []
+    for nid, note in notes_db.items():
+        score = _compute_score(q, note["content"])
+        if score > 0:
+            results.append(NoteSearchResult(
+                id=nid,
+                content=note["content"],
+                score=score,
+            ))
+
+    # Sắp xếp theo score giảm dần
+    results.sort(key=lambda x: x.score, reverse=True)
+
+    return results[:top_k]
