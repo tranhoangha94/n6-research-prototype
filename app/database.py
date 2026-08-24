@@ -37,6 +37,11 @@ class SQLiteDict:
             cur = conn.execute(f"SELECT 1 FROM {self.table_name} WHERE key=?", (str(key),))
             return cur.fetchone() is not None
 
+    def __delitem__(self, key):
+        with self._get_conn() as conn:
+            conn.execute(f"DELETE FROM {self.table_name} WHERE key=?", (str(key),))
+
+
     def get(self, key, default=None):
         try:
             return self[key]

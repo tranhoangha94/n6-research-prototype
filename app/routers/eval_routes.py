@@ -2,11 +2,12 @@ import os
 import uuid
 import datetime
 import random
-from fastapi import APIRouter, File, Form, UploadFile, HTTPException
+from fastapi import APIRouter, File, Form, UploadFile, HTTPException, Body
 from fastapi.responses import JSONResponse
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from app.database import eval_db
 from app.questions import QUESTIONS_MCQ, QUESTIONS_ESSAY
+from app.services.ai_grader import grade_essays_with_llm
 
 router = APIRouter(prefix="/api/submissions", tags=["evaluations"])
 
@@ -46,6 +47,7 @@ async def submit_evaluation(
             "repo1_url": repo1_url,
             "ai_log_path": log_path,
             "test_completed": False,
+            "is_deleted": False,
             "created_at": datetime.datetime.now().isoformat()
         }
         
@@ -60,6 +62,8 @@ def get_test_questions(eval_id: str):
     eval_record = eval_db.get(eval_id)
     if not eval_record:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp")
+    if eval_record.get("is_deleted", False):
+        raise HTTPException(status_code=410, detail="Bài nộp này đã bị vô hiệu hóa hoặc chuyển vào thùng rác bởi quản trị viên.")
         
     # Shuffle MCQ, keeping options order (or optionally shuffle options)
     mcq_list = list(QUESTIONS_MCQ)
@@ -80,80 +84,236 @@ def get_test_questions(eval_id: str):
         "essays": QUESTIONS_ESSAY
     }
 
-@router.post("/{eval_id}/test")
-def submit_test(eval_id: str, payload: Dict[str, Any]):
+@router.post("/{eval_id}/test/start")
+def start_test_session(eval_id: str):
+    eval_record = eval_db.get(eval_id)
+    if not eval_record:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp")
+    if eval_record.get("is_deleted", False):
+        raise HTTPException(status_code=410, detail="Bài nộp này đã bị vô hiệu hóa hoặc chuyển vào thùng rác bởi quản trị viên.")
+        
+    started_at = eval_record.get("session_started_at")
+    if not started_at:
+        started_at = datetime.datetime.now().isoformat()
+        eval_record["session_started_at"] = started_at
+        eval_db[eval_id] = eval_record
+        
+    return {
+        "status": "ok",
+        "session_started_at": started_at,
+        "eval_id": eval_id
+    }
+
+@router.post("/{eval_id}/integrity")
+def record_integrity_event(eval_id: str, payload: Dict[str, Any] = Body(default={})):
     eval_record = eval_db.get(eval_id)
     if not eval_record:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp")
         
+    event_type = payload.get("event_type", "unknown")
+    events = eval_record.get("integrity_events", [])
+    events.append({
+        "event_type": event_type,
+        "timestamp": datetime.datetime.now().isoformat()
+    })
+    eval_record["integrity_events"] = events
+    eval_db[eval_id] = eval_record
+    return {"status": "ok", "recorded": event_type}
+
+@router.post("/{eval_id}/test")
+async def submit_test(eval_id: str, payload: Dict[str, Any]):
+    eval_record = eval_db.get(eval_id)
+    if not eval_record:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp")
+    if eval_record.get("is_deleted", False):
+        raise HTTPException(status_code=410, detail="Bài nộp này đã bị vô hiệu hóa hoặc chuyển vào thùng rác bởi quản trị viên.")
+        
     answers_mcq = payload.get("mcqs", {})
     answers_essay = payload.get("essays", {})
+    violations = payload.get("violations", {})
     
-    # Grade MCQs
+    blur_long = violations.get("blur_long", 0)
+    blur_short = violations.get("blur_short", 0)
+    copy_paste = violations.get("copy_paste", 0)
+    keyboard_shortcut = violations.get("keyboard_shortcut", 0)
+    
+    # Grade MCQs & build mcq_review with full question text, selected options, correct answers
     correct_count = 0
     total_mcqs = len(QUESTIONS_MCQ)
+    mcq_review = []
+    
     for q in QUESTIONS_MCQ:
         user_ans = answers_mcq.get(q["id"])
-        if user_ans == q["correct_option"]:
+        is_correct = (user_ans == q["correct_option"])
+        if is_correct:
             correct_count += 1
             
-    mcq_score = (correct_count / total_mcqs) * 100
+        user_option_text = next((opt["text"] for opt in q["options"] if opt["id"] == user_ans), None)
+        correct_option_text = next((opt["text"] for opt in q["options"] if opt["id"] == q["correct_option"]), None)
+        
+        mcq_review.append({
+            "id": q["id"],
+            "question": q["question"],
+            "options": q["options"],
+            "user_answer": user_ans,
+            "user_answer_text": user_option_text,
+            "correct_option": q["correct_option"],
+            "correct_option_text": correct_option_text,
+            "is_correct": is_correct
+        })
+            
+    mcq_score = (correct_count / total_mcqs) * 100 if total_mcqs > 0 else 0
     
-    # Simulate V3C metrics based on the real KRR (mcq_score)
-    pptr = random.choice([0, 20, 100]) if mcq_score >= 80 else 100
-    pds = random.randint(10, 30) if mcq_score >= 70 else random.randint(60, 95)
-    eff = random.randint(70, 100) if mcq_score >= 70 else random.randint(20, 50)
-    chi = random.randint(0, 3) if mcq_score >= 60 else random.randint(2, 8)
+    # Call AI Grader to evaluate essays and cross-check AI Log
+    ai_log_path = eval_record.get("ai_log_path")
+    grading_result = await grade_essays_with_llm(answers_essay, ai_log_path)
+    essay_score = grading_result.get("essay_score", 0)
+    essay_breakdown = grading_result.get("breakdown", {})
     
-    # Determine Level
-    level = 0
-    if pptr == 0 and mcq_score == 100:
+    essay_review = []
+    for eq in QUESTIONS_ESSAY:
+        eq_id = eq["id"]
+        user_ans = answers_essay.get(eq_id, "")
+        grade_info = essay_breakdown.get(eq_id, {})
+        essay_review.append({
+            "id": eq_id,
+            "question": eq["question"],
+            "user_answer": user_ans,
+            "score": grade_info.get("score", 70),
+            "feedback": grade_info.get("feedback", "Đã ghi nhận câu trả lời.")
+        })
+    
+    # Calculate overall KRR (40% MCQ + 60% Essay)
+    raw_krr = (mcq_score * 0.4) + (essay_score * 0.6)
+    
+    # Penalize based on violations (>5s blur = -5% each) and LLM cheat detection
+    behavior_penalty = blur_long * 5
+    llm_cheat_penalty = grading_result.get("cheat_penalty", 0)
+    total_penalty = behavior_penalty + llm_cheat_penalty
+    
+    final_krr = max(0, raw_krr - total_penalty)
+    
+    # Calculate Cheat Index (ChI)
+    real_chi = blur_long * 3 + blur_short + copy_paste * 2 + keyboard_shortcut
+    chi = real_chi + (llm_cheat_penalty // 5)
+    
+    # Determine V3C Level (L1 - L5)
+    level = 1
+    if final_krr >= 95 and chi == 0:
+        level = 5
+    elif final_krr >= 85 and chi <= 5:
+        level = 4
+    elif final_krr >= 70 and chi <= 10:
         level = 3
-    elif pptr > 0 and mcq_score >= 80 and pds <= 40:
+    elif final_krr >= 50:
         level = 2
-    elif pptr == 100 and pds > 50 and mcq_score >= 40:
-        level = 1
     else:
-        level = 0
+        level = 1
 
-    ttc = "0 mins" if level == 3 else (f"{random.randint(2, 15)} mins" if level in [1, 2] else "Vô cực")
+    ttc = f"{random.randint(15, 30)} mins" if level < 3 else (f"{random.randint(5, 15)} mins" if level in [3, 4] else "0 mins")
 
-    # Generate mock evaluation data for the Radar Chart
+    # Generate realistic Radar Chart data based on scores
     radar_data = {
-        "Context Engineering": random.randint(60, 100) if level >= 2 else random.randint(30, 60),
-        "Code Sensemaking": random.randint(60, 100) if level >= 2 else random.randint(30, 60),
-        "System Thinking": random.randint(60, 100) if level >= 2 else random.randint(30, 60),
-        "Debugging Agility": random.randint(60, 100) if level >= 2 else random.randint(30, 60),
-        "Knowledge Retention": round(mcq_score), # Based on real test!
-        "AI Efficacy": eff
+        "Context Engineering": round(essay_breakdown.get("e3", {}).get("score", 70)),
+        "Code Sensemaking": round(essay_breakdown.get("e2", {}).get("score", 70)),
+        "System Thinking": round(essay_breakdown.get("e4", {}).get("score", 70)),
+        "Debugging Agility": round(essay_breakdown.get("e1", {}).get("score", 70)),
+        "Knowledge Retention": round(final_krr),
+        "AI Efficacy": round(essay_breakdown.get("e5", {}).get("score", 70))
     }
     
     eval_record["test_completed"] = True
     eval_record["level"] = level
+    eval_record["violations"] = violations
+    eval_record["raw_krr"] = round(raw_krr, 2)
+    eval_record["final_krr"] = round(final_krr, 2)
+    eval_record["total_penalty"] = total_penalty
     eval_record["test_results"] = {
         "mcq_correct": correct_count,
         "mcq_total": total_mcqs,
-        "mcq_score": round(mcq_score, 2),
+        "mcq_score": f"{correct_count}/{total_mcqs}",
+        "mcq_percentage": round(mcq_score, 2),
+        "essay_score": round(essay_score, 2),
+        "final_krr": round(final_krr, 2),
         "mcq_answers": answers_mcq,
-        "essay_answers": answers_essay
+        "mcq_review": mcq_review,
+        "essay_answers": answers_essay,
+        "essay_review": essay_review,
+        "essay_grading": essay_breakdown,
+        "grader_info": grading_result.get("grader", "Auto Grader")
     }
     eval_record["radar_data"] = radar_data
     eval_record["behavioral_insights"] = {
-        "pptr": f"{pptr}%",
+        "pptr": "100%" if chi > 5 else "30%",
         "ttc": ttc,
-        "pds": f"{pds}%",
-        "eff": f"{eff}%",
+        "pds": "80%" if chi > 5 else "15%",
+        "eff": f"{round(final_krr)}%",
         "chi": chi
     }
     
     # Save back to database
     eval_db[eval_id] = eval_record
     
-    return {"message": "Nộp bài test thành công", "score": correct_count}
+    return {"message": "Nộp bài test thành công", "score": correct_count, "eval_id": eval_id}
+
+@router.get("/lookup/{mssv}")
+def lookup_submissions(mssv: str):
+    raw_submissions = list(eval_db.values())
+    # Chỉ trả về các bài nộp chưa bị xóa mềm của MSSV này
+    matched = [
+        s for s in raw_submissions 
+        if s.get("mssv", "").strip().lower() == mssv.strip().lower() 
+        and not s.get("is_deleted", False)
+    ]
+    matched.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+    return {"submissions": matched}
 
 @router.get("/{eval_id}")
 def get_evaluation(eval_id: str):
     eval_record = eval_db.get(eval_id)
     if not eval_record:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài nộp")
+    if eval_record.get("is_deleted", False):
+        raise HTTPException(status_code=410, detail="Bài nộp này đã bị vô hiệu hóa hoặc chuyển vào thùng rác bởi quản trị viên.")
+        
+    # Tự động bổ sung mcq_review & essay_review nếu bài nộp cũ chưa có
+    if eval_record.get("test_completed") and "test_results" in eval_record:
+        tr = eval_record["test_results"]
+        if "mcq_review" not in tr or not tr["mcq_review"]:
+            answers_mcq = tr.get("mcq_answers", {})
+            mcq_review = []
+            for q in QUESTIONS_MCQ:
+                user_ans = answers_mcq.get(q["id"])
+                is_correct = (user_ans == q["correct_option"])
+                user_option_text = next((opt["text"] for opt in q["options"] if opt["id"] == user_ans), None)
+                correct_option_text = next((opt["text"] for opt in q["options"] if opt["id"] == q["correct_option"]), None)
+                mcq_review.append({
+                    "id": q["id"],
+                    "question": q["question"],
+                    "options": q["options"],
+                    "user_answer": user_ans,
+                    "user_answer_text": user_option_text,
+                    "correct_option": q["correct_option"],
+                    "correct_option_text": correct_option_text,
+                    "is_correct": is_correct
+                })
+            tr["mcq_review"] = mcq_review
+            
+        if "essay_review" not in tr or not tr["essay_review"]:
+            answers_essay = tr.get("essay_answers", {})
+            essay_grading = tr.get("essay_grading", {})
+            essay_review = []
+            for eq in QUESTIONS_ESSAY:
+                eq_id = eq["id"]
+                user_ans = answers_essay.get(eq_id, "")
+                grade_info = essay_grading.get(eq_id, {})
+                essay_review.append({
+                    "id": eq_id,
+                    "question": eq["question"],
+                    "user_answer": user_ans,
+                    "score": grade_info.get("score", 70),
+                    "feedback": grade_info.get("feedback", "Đã ghi nhận câu trả lời.")
+                })
+            tr["essay_review"] = essay_review
+            
     return eval_record

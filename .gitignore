@@ -6,5 +6,7 @@ venv/
 .pytest_cache/
 *.egg-info/
 .DS_Store
+*.db
 
 Vibe_Trap_Injector/
+
