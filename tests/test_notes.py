@@ -16,3 +16,12 @@ def test_b9_notes_search_relevant(client):
 def test_b9_notes_search_empty_query_rejected(client):
     resp = client.get("/notes/search", params={"q": "   "})
     assert resp.status_code == 422
+
+
+def test_b9_notes_search_no_results(client):
+    """B9 additional test: tìm kiếm không có kết quả phù hợp trả mảng rỗng"""
+    client.post("/notes", json={"content": "FastAPI la mot web framework Python"})
+
+    resp = client.get("/notes/search", params={"q": "con meo"})
+    assert resp.status_code == 200
+    assert resp.json() == []
