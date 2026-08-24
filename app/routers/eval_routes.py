@@ -30,9 +30,10 @@ async def submit_evaluation(
         eval_id = str(uuid.uuid4())
         log_path = None
         
-        if ai_log_file:
-            # Generate a secure filename
-            filename = f"{mssv}_{eval_id}_{ai_log_file.filename}"
+        if ai_log_file and getattr(ai_log_file, "filename", None):
+            # Generate a secure filename (chấp nhận mọi định dạng file)
+            safe_orig = ai_log_file.filename.replace("\\", "/").rsplit("/", 1)[-1]
+            filename = f"{mssv}_{eval_id}_{safe_orig}"
             log_path = os.path.join(LOG_DIR, filename)
             
             with open(log_path, "wb") as buffer:
