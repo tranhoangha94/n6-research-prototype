@@ -72,3 +72,48 @@ def reset_db() -> None:
     """Dùng trong test để mỗi test bắt đầu từ trạng thái sạch."""
     users_db.clear()
     tasks_db.clear()
+
+
+def init_db() -> None:
+    path = DB_PATH
+    if path.startswith("sqlite:///"):
+        path = path.replace("sqlite:///", "")
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ontic_telemetry (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                submission_id INTEGER,
+                user_id TEXT NOT NULL DEFAULT 'anonymous',
+                raw_events_encrypted TEXT,
+                kps REAL,
+                cad REAL,
+                sv REAL,
+                hl REAL,
+                err REAL,
+                bur REAL,
+                archetype TEXT,
+                coherence_score REAL,
+                resonance_index REAL,
+                is_sovereign INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.commit()
+
+
+from contextlib import contextmanager
+
+@contextmanager
+def get_conn():
+    path = DB_PATH
+    if path.startswith("sqlite:///"):
+        path = path.replace("sqlite:///", "")
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+    finally:
+        conn.close()
+

@@ -1,7 +1,5 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
-from app.routers import auth_routes, tasks_routes, eval_routes, admin_routes
+from app.database import init_db
+from app.routers import admin_routes, auth_routes, eval_routes, ontic_routes, tasks_routes
 
 app = FastAPI(title="TaskFlow API — Prototype Project (N6 Bài toán 4)")
 
@@ -17,8 +15,15 @@ app.include_router(auth_routes.router)
 app.include_router(tasks_routes.router)
 app.include_router(eval_routes.router)
 app.include_router(admin_routes.router)
+app.include_router(ontic_routes.router)
+
+
+@app.on_event("startup")
+def on_startup():
+    init_db()
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+

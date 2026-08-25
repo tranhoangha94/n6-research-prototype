@@ -1,0 +1,51 @@
+{
+  "system": "Astraxion Platform",
+  "version": "1.0.0",
+  "framework": "PCA-12",
+  "domains": {
+    "D1_Impulse": [
+      "PainAvoidance", "RewardSeeking", "Stability", "ResourceHoarding",
+      "PowerStatus", "HerdConformity", "Affiliation", "EgoDefense",
+      "Curiosity", "MeaningMaking", "Synthesis", "Incarnation"
+    ],
+    "D2_Logic": [
+      "FirstPrinciples", "PatternDecoding", "AlgorithmicReflection", "CriticalVerification",
+      "StrategicModeling", "ArchitecturalImplementation", "DivergentSynthesis", "ReinforcementAdaptation",
+      "BayesianProbabilistic", "MultiScenarioSimulation", "NonlinearSystems", "GameTheory"
+    ],
+    "D3_Action": [
+      "Linguistic", "LogicalMath", "Spatial", "Kinesthetic",
+      "Rhythmic", "Interpersonal", "Intrapersonal", "Naturalistic",
+      "Existential", "Adaptive", "Creative", "ExecutiveFocus"
+    ],
+    "D4_Ontic": {
+      "axes": [
+        "Presence", "Aspiration", "Persistence", "Scanning",
+        "Linearity", "Divergence", "Resonance", "Transduction",
+        "Plasticity", "Entropy", "Feedback", "Coherence"
+      ],
+      "archetypes": [
+        "Architect", "Alchemist", "Disruptor", "Emissary",
+        "Observer", "Mystic", "Warrior", "Guardian",
+        "Visionary", "Nomad", "Scholar", "Witness"
+      ]
+    },
+    "D5_Field": [
+      "Crisis", "Scarcity", "SafeHaven", "Standardization",
+      "Competitive", "Collaborative", "Hierarchical", "Public",
+      "InformationNoise", "ChaosFlow", "Ambiguity", "Hyperconnectivity"
+    ]
+  },
+  "design_tokens": {
+    "colors": {
+      "primary": "#00f3ff",
+      "secondary": "#ffb800",
+      "background": "#050505",
+      "surface": "rgba(255, 255, 255, 0.05)"
+    },
+    "effects": {
+      "blur": "12px",
+      "transition": "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
+    }
+  }
+}
